@@ -266,8 +266,12 @@ document.addEventListener('keydown', (e) => {
   konami.push(e.key);
   if (konami.length > KONAMI_CODE.length) konami.shift();
   if (konami.join(',') === KONAMI_CODE.join(',')) {
-    $('#secret-panel').classList.add('visible');
+    const panel = $('#secret-panel');
+    panel.classList.add('visible');
+    panel.scrollIntoView({ behavior: 'smooth' });
+    fireConfetti();
     $('#panic-output').textContent = 'Secret panel unlocked. You are a legend.';
+    if (window.posthog) posthog.capture('konami_unlocked');
     konami.length = 0;
   }
 });
