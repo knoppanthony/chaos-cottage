@@ -146,9 +146,11 @@ bindClick($('#btn-error-client'), () => {
   setTimeout(() => {
     const err = new Error('Intentional client-side error for testing purposes.');
     // Capture explicitly so it reports even before exception autocapture is
-    // toggled on in PostHog project settings; then rethrow for normal handling.
+    // toggled on in PostHog project settings. We intentionally do NOT rethrow:
+    // an uncaught throw in this detached setTimeout callback can't be caught
+    // and floods the browser console with a stack trace on every click
+    // (GitHub #4). captureException already reports the error to PostHog.
     if (window.posthog) posthog.captureException(err);
-    throw err;
   }, 0);
 });
 
