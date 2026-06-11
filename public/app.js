@@ -1,5 +1,12 @@
 const $ = (sel) => document.querySelector(sel);
 
+// Forward the PostHog distinct id to the server so posthog-node events stitch
+// onto the same person timeline as the browser SDK's events.
+function phHeaders(headers = {}) {
+  const id = window.posthog && posthog.get_distinct_id && posthog.get_distinct_id();
+  return id ? { ...headers, 'x-distinct-id': id } : headers;
+}
+
 let clickCount = 0;
 let catMode = false;
 let partyMode = false;
@@ -42,8 +49,8 @@ function bindClick(el, fn) {
   });
 }
 
-async function fetchJson(url, options) {
-  const res = await fetch(url, options);
+async function fetchJson(url, options = {}) {
+  const res = await fetch(url, { ...options, headers: phHeaders(options.headers) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -120,7 +127,7 @@ async function triggerError(path) {
   output.classList.remove('client-error');
   output.textContent = `Calling ${path}…`;
   try {
-    const res = await fetch(path);
+    const res = await fetch(path, { headers: phHeaders() });
     const body = await res.json();
     output.textContent = `HTTP ${res.status}: ${body.message || body.error}`;
   } catch {
@@ -137,7 +144,11 @@ bindClick($('#btn-error-client'), () => {
   output.classList.add('client-error');
 
   setTimeout(() => {
-    throw new Error('Intentional client-side error for testing purposes.');
+    const err = new Error('Intentional client-side error for testing purposes.');
+    // Capture explicitly so it reports even before exception autocapture is
+    // toggled on in PostHog project settings; then rethrow for normal handling.
+    if (window.posthog) posthog.captureException(err);
+    throw err;
   }, 0);
 });
 
@@ -321,6 +332,27 @@ bindClick($('#btn-confetti'), () => {
   fireConfetti();
   $('#panic-output').textContent = 'Confetti deployed. Cleanup not included.';
 });
+
+// Feature flags act as kill switches for a couple of the chaos toys. A button is
+// hidden only when its flag is explicitly disabled; if PostHog is offline or the
+// flag doesn't exist yet, getFeatureFlag returns undefined and the button stays.
+function applyFeatureFlags() {
+  const gates = [
+    { el: $('#btn-party'), flag: 'party-mode-enabled' },
+    { el: $('#btn-cat-mode'), flag: 'cat-mode-enabled' },
+  ];
+  for (const { el, flag } of gates) {
+    if (!el) continue;
+    const value = window.posthog ? posthog.getFeatureFlag(flag) : undefined;
+    el.style.display = value === false ? 'none' : '';
+  }
+}
+
+if (window.posthog) {
+  posthog.onFeatureFlags(applyFeatureFlags);
+} else {
+  applyFeatureFlags();
+}
 
 loadStatus();
 setInterval(loadStatus, 30000);
