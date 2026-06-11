@@ -333,6 +333,158 @@ bindClick($('#btn-confetti'), () => {
   $('#panic-output').textContent = 'Confetti deployed. Cleanup not included.';
 });
 
+// Whack-a-Gnome: a self-contained mini-game in a modal. Critters pop out of a 3x3
+// grid of holes; click them for points, avoid the bomb. 20-second rounds, best score
+// persisted in localStorage. Instrumented with PostHog like the rest of the cottage.
+const GNOME_CRITTERS = ['🐹', '🦔', '🐭'];
+const GNOME_BOMB = '💣';
+const GNOME_HOLES = 9;
+const GNOME_ROUND_SECONDS = 20;
+
+const game = {
+  built: false,
+  running: false,
+  score: 0,
+  timeLeft: GNOME_ROUND_SECONDS,
+  best: Number(localStorage.getItem('gnome-best')) || 0,
+  timerId: null,
+  popId: null,
+  holes: [],
+};
+
+function gnomeRand(max) {
+  return Math.floor(Math.random() * max);
+}
+
+function buildGnomeGrid() {
+  if (game.built) return;
+  const grid = $('#game-grid');
+  for (let i = 0; i < GNOME_HOLES; i += 1) {
+    const hole = document.createElement('div');
+    hole.className = 'game-hole';
+    hole.addEventListener('click', () => whackHole(hole));
+    grid.appendChild(hole);
+    game.holes.push(hole);
+  }
+  game.built = true;
+}
+
+function updateGnomeHud() {
+  $('#game-score').textContent = `Score: ${game.score}`;
+  $('#game-time').textContent = `Time: ${game.timeLeft}`;
+  $('#game-best').textContent = `Best: ${game.best}`;
+}
+
+function clearGnomeHole(hole) {
+  hole.classList.remove('up');
+  hole.dataset.kind = '';
+  hole.textContent = '';
+}
+
+function whackHole(hole) {
+  if (!game.running || !hole.classList.contains('up')) return;
+  if (hole.dataset.kind === 'bomb') {
+    game.score = Math.max(0, game.score - 2);
+    $('#game-message').textContent = 'Boom. That was a bomb. (−2)';
+  } else {
+    game.score += 1;
+    $('#game-message').textContent = 'Whack! Nice.';
+  }
+  clearGnomeHole(hole);
+  updateGnomeHud();
+}
+
+function popGnome() {
+  const empty = game.holes.filter((h) => !h.classList.contains('up'));
+  if (empty.length) {
+    const hole = empty[gnomeRand(empty.length)];
+    const isBomb = gnomeRand(6) === 0;
+    hole.dataset.kind = isBomb ? 'bomb' : 'critter';
+    hole.innerHTML = `<span class="critter">${isBomb ? GNOME_BOMB : GNOME_CRITTERS[gnomeRand(GNOME_CRITTERS.length)]}</span>`;
+    hole.classList.add('up');
+    setTimeout(() => clearGnomeHole(hole), 700 + gnomeRand(500));
+  }
+  game.popId = setTimeout(popGnome, 600 + gnomeRand(400));
+}
+
+function startGnomeRound() {
+  if (game.running) return;
+  game.running = true;
+  game.score = 0;
+  game.timeLeft = GNOME_ROUND_SECONDS;
+  updateGnomeHud();
+  $('#game-message').textContent = 'Go go go!';
+  $('#game-start').textContent = 'Running…';
+  $('#game-start').disabled = true;
+
+  game.timerId = setInterval(() => {
+    game.timeLeft -= 1;
+    updateGnomeHud();
+    if (game.timeLeft <= 0) endGnomeRound();
+  }, 1000);
+  popGnome();
+
+  if (window.posthog) posthog.capture('game_started', { game: 'whack_a_gnome' });
+}
+
+function stopGnomeTimers() {
+  clearInterval(game.timerId);
+  clearTimeout(game.popId);
+  game.holes.forEach(clearGnomeHole);
+}
+
+function endGnomeRound() {
+  if (!game.running) return;
+  game.running = false;
+  stopGnomeTimers();
+  const isBest = game.score > game.best;
+  if (isBest) {
+    game.best = game.score;
+    localStorage.setItem('gnome-best', String(game.best));
+  }
+  updateGnomeHud();
+  $('#game-message').textContent = isBest
+    ? `New best: ${game.score} gnomes whacked! 🏆`
+    : `Time! You whacked ${game.score}. Best is ${game.best}.`;
+  $('#arcade-output').textContent = `Last score: ${game.score} · Best: ${game.best}`;
+  $('#game-start').textContent = 'Play Again';
+  $('#game-start').disabled = false;
+
+  if (window.posthog) posthog.capture('game_over', { game: 'whack_a_gnome', score: game.score, best: game.best });
+  // Mirror the score to the server so it lands as a server-side event too. Failure
+  // is non-fatal — the game already ended client-side.
+  fetchJson('/api/game/score', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ score: game.score }),
+  }).catch(() => {});
+}
+
+function openGame() {
+  buildGnomeGrid();
+  updateGnomeHud();
+  $('#game-message').textContent = 'Whack the critters. Avoid the 💣.';
+  $('#game-start').textContent = 'Start';
+  $('#game-start').disabled = false;
+  $('#game-modal').hidden = false;
+  if (window.posthog) posthog.capture('game_opened', { game: 'whack_a_gnome' });
+}
+
+function closeGame() {
+  endGnomeRound();
+  $('#game-modal').hidden = true;
+}
+
+bindClick($('#btn-open-game'), openGame);
+$('#game-start').addEventListener('click', startGnomeRound);
+$('#game-close').addEventListener('click', closeGame);
+$('#game-modal').addEventListener('click', (e) => {
+  if (e.target === $('#game-modal')) closeGame();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#game-modal').hidden) closeGame();
+});
+
 // Feature flags act as kill switches for a couple of the chaos toys. A button is
 // hidden only when its flag is explicitly disabled; if PostHog is offline or the
 // flag doesn't exist yet, getFeatureFlag returns undefined and the button stays.
