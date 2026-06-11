@@ -1,0 +1,21 @@
+{
+  "name": "chaos-cottage",
+  "version": "1.0.0",
+  "description": "A silly localhost testbed web app with buttons that do dumb things",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "testbed",
+    "express",
+    "silly"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.21.2",
+    "posthog-node": "^5.36.17"
+  }
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chaos Cottage 🏠</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="grain"></div>
+    <div class="floating-shapes" aria-hidden="true"></div>
+
+    <header class="hero">
+      <p class="eyebrow">Department of Unnecessary Delight · localhost edition</p>
+      <h1>Chaos Cottage</h1>
+      <p class="tagline">
+        A cozy testbed where buttons do things nobody asked for.
+      </p>
+      <div class="status-pill" id="server-status">Checking server vibes…</div>
+    </header>
+
+    <main>
+      <section class="panel" id="panic-zone">
+        <h2>🚨 Panic Zone</h2>
+        <p>Buttons for when calm is overrated.</p>
+        <div class="btn-row">
+          <button class="btn btn-danger" id="btn-shake">Shake Everything</button>
+          <button class="btn btn-warn" id="btn-confetti">Confetti Cannon</button>
+          <button class="btn btn-ghost" id="btn-reverse">Reverse Gravity</button>
+          <button class="btn btn-ghost" id="btn-worse">Make It Worse</button>
+        </div>
+        <p class="output" id="panic-output">Standing by for poor decisions.</p>
+      </section>
+
+      <section class="panel" id="oracle">
+        <h2>🔮 The Oracle</h2>
+        <p>Server-backed nonsense. Useful for API testing later.</p>
+        <div class="btn-row">
+          <button class="btn" id="btn-wisdom">Fetch Wisdom</button>
+          <button class="btn" id="btn-compliment">Get Compliment</button>
+          <button class="btn" id="btn-dice">Roll d20</button>
+        </div>
+        <blockquote class="oracle-result" id="oracle-result">
+          The oracle awaits your click.
+        </blockquote>
+      </section>
+
+      <section class="panel" id="error-lab">
+        <h2>💥 Error Lab</h2>
+        <p>Intentional server errors for testing.</p>
+        <div class="btn-row">
+          <button class="btn btn-warn" id="btn-error-400">Trigger 400</button>
+          <button class="btn btn-danger" id="btn-error-500">Trigger 500</button>
+          <button class="btn btn-ghost" id="btn-error-client">Trigger Client Error</button>
+        </div>
+        <p class="output" id="error-output">No errors triggered yet. Living dangerously close.</p>
+      </section>
+
+      <section class="panel" id="mood-lab">
+        <h2>🎨 Mood Laboratory</h2>
+        <p>Move your mouse. Become the vibe.</p>
+        <div class="mood-ring" id="mood-ring">
+          <span id="mood-label">neutral beige</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btn-theme-cycle">Cycle Theme</button>
+          <button class="btn" id="btn-cat-mode">Cat Mode 🐾</button>
+          <button class="btn" id="btn-party">Party Lights</button>
+        </div>
+      </section>
+
+      <section class="panel" id="useless-tools">
+        <h2>🧰 Useless Tools</h2>
+        <p>Productivity, inverted.</p>
+
+        <div class="tool-grid">
+          <div class="tool-card">
+            <label for="useless-slider">Enthusiasm</label>
+            <input type="range" id="useless-slider" min="0" max="100" value="42" />
+            <span id="slider-value">42% enthusiastic</span>
+          </div>
+
+          <div class="tool-card">
+            <button class="btn btn-block" id="btn-copy-nothing">Copy Nothing</button>
+            <span class="tiny" id="copy-feedback"></span>
+          </div>
+
+          <div class="tool-card">
+            <button class="btn btn-block" id="btn-typewriter">Typewriter Mode</button>
+            <p id="typewriter-text" class="typewriter-preview">
+              The quick brown fox jumps over the lazy dog.
+            </p>
+          </div>
+
+          <div class="tool-card">
+            <button class="btn btn-block" id="btn-echo">Echo to Server</button>
+            <pre class="echo-box" id="echo-box">POST /api/echo → …</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel secret-panel" id="secret-panel">
+        <h2>🥚 You Found the Secret Panel</h2>
+        <p>Konami code detected. You may pet the cottage.</p>
+        <button class="btn" id="btn-pet">Pet the Cottage</button>
+        <div class="cottage-pet" id="cottage-pet">🏠</div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Chaos Cottage · port 3411 · no warranties, many vibes</span>
+      <span id="click-counter">0 questionable clicks</span>
+    </footer>
+
+    <canvas id="confetti-canvas"></canvas>
+    <div class="cursor-trail" id="cursor-trail" aria-hidden="true"></div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
