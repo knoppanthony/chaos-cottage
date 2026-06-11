@@ -157,6 +157,13 @@ app.post('/api/echo', (req, res) => {
   });
 });
 
+app.post('/api/game/score', (req, res) => {
+  const score = Number(req.body?.score) || 0;
+  capture(req, 'game_score_submitted', { game: 'whack_a_gnome', score });
+  const rank = score >= 15 ? 'gnome whisperer' : score >= 8 ? 'decent' : 'try again';
+  res.json({ ok: true, score, rank });
+});
+
 app.get('/api/dice', async (req, res) => {
   const sides = Math.min(Math.max(parseInt(req.query.sides, 10) || 6, 2), 100);
   const roll = Math.floor(Math.random() * sides) + 1;
