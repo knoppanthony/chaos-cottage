@@ -211,7 +211,7 @@ async function shutdown() {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   if (posthog) {
     posthog.capture({
       distinctId: 'chaos-cottage-server',
@@ -227,4 +227,17 @@ app.listen(PORT, () => {
   }
 
   console.log(`🏠 Chaos Cottage is open at http://localhost:${PORT}`);
+});
+
+// Without this, an EADDRINUSE (port already taken) emits an unhandled 'error'
+// event on the server, which escalates to an uncaught exception — and, with
+// exception autocapture on, a noisy error tracking issue. Handle it cleanly.
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`❌ Port ${PORT} is already in use — is Chaos Cottage already running? Free the port (or set PORT) and try again.`);
+    process.exit(1);
+  }
+
+  console.error('❌ Server error:', err);
+  process.exit(1);
 });
